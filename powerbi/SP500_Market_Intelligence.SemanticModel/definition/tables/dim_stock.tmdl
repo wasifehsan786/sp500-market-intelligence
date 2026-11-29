@@ -1,0 +1,41 @@
+/// The 20 stocks analysed in the project.
+table dim_stock
+	lineageTag: 3125657e-b6e0-4d22-bd0b-58d021445c37
+
+	column ticker
+		dataType: string
+		isKey
+		lineageTag: c4b8035e-c207-4f56-be08-b9179e5cdc18
+		summarizeBy: none
+		sourceColumn: ticker
+
+	column company
+		dataType: string
+		lineageTag: dbd2a587-96e8-40c8-b908-1f5992a29d3b
+		summarizeBy: none
+		sourceColumn: company
+
+	column sector
+		dataType: string
+		lineageTag: 513a6b50-d88c-4511-b95b-fa2b96f64cee
+		summarizeBy: none
+		sourceColumn: sector
+
+	column sub_industry
+		dataType: string
+		lineageTag: 78327f5d-e6ed-4fb4-a5ec-d604bf7dc464
+		summarizeBy: none
+		sourceColumn: sub_industry
+
+	partition dim_stock = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_stock.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Kept model columns" = Table.SelectColumns(#"Promoted headers", {"ticker", "company", "sector", "sub_industry"}),
+				    #"Replaced blanks with null" = Table.ReplaceValue(#"Kept model columns", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Kept model columns")),
+				    #"Changed types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"ticker", type text}, {"company", type text}, {"sector", type text}, {"sub_industry", type text}}, "en-US")
+				in
+				    #"Changed types"
+

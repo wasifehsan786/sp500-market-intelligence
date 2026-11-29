@@ -1,0 +1,84 @@
+/// S&P 500 constituents, one row per company (share classes combined), with market cap and index weight.
+table dim_company
+	lineageTag: 23a02feb-f34c-46e7-957b-476fa6ccbcf6
+
+	column symbol
+		dataType: string
+		isKey
+		lineageTag: 8644865a-a4a0-4707-bfc1-8bb74ffa4979
+		summarizeBy: none
+		sourceColumn: symbol
+
+	column company
+		dataType: string
+		lineageTag: ab385d3b-4f61-489a-99a8-dbd456ec9eae
+		summarizeBy: none
+		sourceColumn: company
+
+	column sector
+		dataType: string
+		lineageTag: 4fdff3d1-32d8-4421-b601-82760086e26e
+		summarizeBy: none
+		sourceColumn: sector
+
+	column sub_industry
+		dataType: string
+		lineageTag: 3e210682-a408-4e8c-808b-91bcec5e721c
+		summarizeBy: none
+		sourceColumn: sub_industry
+
+	column headquarters
+		dataType: string
+		lineageTag: 0b2fd485-5d60-4ac6-ae88-f0bd0756b013
+		summarizeBy: none
+		sourceColumn: headquarters
+
+	column date_added
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 39b55281-bb28-4806-943d-c59e852fc88c
+		summarizeBy: none
+		sourceColumn: date_added
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column founded_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 9af7eb86-41e2-4ba1-ac7d-a4e84d134d91
+		summarizeBy: none
+		sourceColumn: founded_year
+
+	column market_cap
+		dataType: double
+		formatString: \$#,0
+		lineageTag: 1a56d9f1-522b-4132-8dd6-c134e037bd53
+		summarizeBy: sum
+		sourceColumn: market_cap
+
+	column index_weight
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 02db6e4b-e474-4e08-9a86-9a2d305e59d9
+		summarizeBy: none
+		sourceColumn: index_weight
+
+	column size_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: e8a9c9e2-83fd-4eda-9bd5-df151426d154
+		summarizeBy: none
+		sourceColumn: size_rank
+
+	partition dim_company = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_company.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Kept model columns" = Table.SelectColumns(#"Promoted headers", {"symbol", "company", "sector", "sub_industry", "headquarters", "date_added", "founded_year", "market_cap", "index_weight", "size_rank"}),
+				    #"Replaced blanks with null" = Table.ReplaceValue(#"Kept model columns", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Kept model columns")),
+				    #"Changed types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"symbol", type text}, {"company", type text}, {"sector", type text}, {"sub_industry", type text}, {"headquarters", type text}, {"date_added", type date}, {"founded_year", Int64.Type}, {"market_cap", type number}, {"index_weight", type number}, {"size_rank", Int64.Type}}, "en-US")
+				in
+				    #"Changed types"
+

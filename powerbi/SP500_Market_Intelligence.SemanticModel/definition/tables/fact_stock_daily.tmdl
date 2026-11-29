@@ -1,0 +1,61 @@
+/// Daily prices and returns for the 20 stocks (2015 onwards).
+table fact_stock_daily
+	lineageTag: 597891ec-e944-42ee-8c81-923dfe1f81f3
+
+	column date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 53d3d920-9dec-4388-93b3-a275cc2942e1
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ticker
+		dataType: string
+		isHidden
+		lineageTag: 174abce0-e887-4c64-b670-7d3f44a92544
+		summarizeBy: none
+		sourceColumn: ticker
+
+	column close
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 6b048b87-0bdb-45bf-b9f0-44adf2cb0653
+		summarizeBy: none
+		sourceColumn: close
+
+	column adj_close
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 2aaf8352-f9d1-4868-87a3-dadf2a26d35a
+		summarizeBy: none
+		sourceColumn: adj_close
+
+	column volume
+		dataType: double
+		formatString: #,0
+		lineageTag: e101ff13-8e79-4bea-8af9-6fd242661285
+		summarizeBy: none
+		sourceColumn: volume
+
+	column daily_return
+		dataType: double
+		formatString: 0.00%
+		lineageTag: d733db71-8737-4e95-b73a-712b9ec062f9
+		summarizeBy: none
+		sourceColumn: daily_return
+
+	partition fact_stock_daily = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_stock_daily.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Kept model columns" = Table.SelectColumns(#"Promoted headers", {"date", "ticker", "close", "adj_close", "volume", "daily_return"}),
+				    #"Replaced blanks with null" = Table.ReplaceValue(#"Kept model columns", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Kept model columns")),
+				    #"Changed types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"date", type date}, {"ticker", type text}, {"close", type number}, {"adj_close", type number}, {"volume", type number}, {"daily_return", type number}}, "en-US")
+				in
+				    #"Changed types"
+

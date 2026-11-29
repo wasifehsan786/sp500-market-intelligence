@@ -1,0 +1,51 @@
+/// Month-end close of the S&P 500 and its return against the previous month-end, built from fact_index_daily.
+table index_monthly
+	lineageTag: c5154b8e-8a6b-46b3-ae6c-3b4d19120c4f
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 898295fd-6c10-4680-8064-791e8017426e
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column month_close
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 9d7560b4-863a-4cb6-bc18-c62abca726f8
+		summarizeBy: none
+		sourceColumn: month_close
+
+	column monthly_return
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 1dc68ebb-f863-4ee6-9544-bc5d8182de99
+		summarizeBy: none
+		sourceColumn: monthly_return
+
+	partition index_monthly = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_index_daily.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Kept date and close" = Table.SelectColumns(#"Promoted headers", {"date", "close"}),
+				    #"Changed types" = Table.TransformColumnTypes(#"Kept date and close", {{"date", type date}, {"close", type number}}, "en-US"),
+				    #"Added month start" = Table.AddColumn(#"Changed types", "month_start", each Date.StartOfMonth([date]), type date),
+				    #"Grouped to month-end close" = Table.Group(#"Added month start", {"month_start"}, {{"month_close", each List.Last(Table.Sort(_, {"date"})[close]), type number}}),
+				    #"Sorted by month" = Table.Sort(#"Grouped to month-end close", {"month_start"}),
+				    Closes = List.Buffer(#"Sorted by month"[month_close]),
+				    #"Added row number" = Table.AddIndexColumn(#"Sorted by month", "row", 0, 1, Int64.Type),
+				    #"Added monthly return" = Table.AddColumn(#"Added row number", "monthly_return", each if [row] = 0 then null else [month_close] / Closes{[row] - 1} - 1, type number),
+				    #"Removed row number" = Table.RemoveColumns(#"Added monthly return", {"row"}),
+				    #"Filtered Rows" = Table.SelectRows(#"Removed row number", each ([monthly_return] <> null))
+				in
+				    #"Filtered Rows"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

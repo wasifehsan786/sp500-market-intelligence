@@ -1,0 +1,18 @@
+/// Tickers for the stock picker slicer. Not related to other tables, so picking a stock does not filter the comparison table.
+table 'Stock Picker'
+	lineageTag: ec867f7a-172b-403c-a48f-561c75c87bdb
+
+	column ticker
+		dataType: string
+		lineageTag: efbcf004-b13b-46a0-93d7-b7e50f311a1d
+		summarizeBy: none
+		sourceColumn: ticker
+
+	partition 'Stock Picker' = m
+		mode: import
+		source =
+				let
+				    Source = Table.Sort(Table.SelectColumns(Table.PromoteHeaders(Csv.Document(File.Contents(DataFolder & "dim_stock.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]), {"ticker"}), {"ticker"})
+				in
+				    Source
+

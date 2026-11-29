@@ -1,0 +1,6 @@
+/// Folder that holds the CSV files written by scripts/export_powerbi.py. Must end with a backslash.
+expression DataFolder = "D:\Wasif\MS Business Analytics\Projects\S&P 500\powerbi\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: ed3f21d7-e255-46fd-9cb6-f4c4fdfd2a5e
+
+	annotation PBI_ResultType = Text
+

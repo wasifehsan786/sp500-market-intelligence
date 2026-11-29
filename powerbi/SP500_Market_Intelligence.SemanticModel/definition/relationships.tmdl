@@ -1,0 +1,20 @@
+relationship 7bde78f5-948c-5b70-aa22-4a7b6185c1c2
+	fromColumn: fact_index_daily.date
+	toColumn: dim_date.date
+
+relationship 3e60fd8b-fe1a-5706-82a5-2cb596ee0134
+	fromColumn: fact_stock_daily.date
+	toColumn: dim_date.date
+
+relationship 6ca972c3-a88c-5a30-a5db-be2225c2dc8b
+	fromColumn: fact_benchmark_daily.date
+	toColumn: dim_date.date
+
+relationship 0c135cab-f0d5-5e59-98db-8e854e887d90
+	fromColumn: fact_stock_daily.ticker
+	toColumn: dim_stock.ticker
+
+relationship 0a4d95bd-ab0c-5f69-8923-12c8f5d52242
+	fromColumn: index_monthly.month_start
+	toColumn: dim_date.date
+

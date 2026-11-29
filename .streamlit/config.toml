@@ -1,0 +1,10 @@
+# Dashboard theme (Streamlit reads this when run from the project root, locally or on Streamlit Community Cloud)
+[theme]
+base = "light"
+primaryColor = "#257de0"
+textColor = "#191919"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f6f6f4"
+
+[browser]
+gatherUsageStats = false

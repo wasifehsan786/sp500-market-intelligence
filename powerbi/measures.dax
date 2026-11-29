@@ -1,0 +1,364 @@
+// =====================================================================================
+// DAX measures for the S&P 500 Market Intelligence report
+// Variable names must not match DAX function names (FIRSTDATE, LASTDATE, ...), or the measure fails.
+// Create each one with Modeling > New measure, in the table named in its section.
+// Copy everything from the measure name to the end of its expression.
+// Expected values (full period, no filters) are given so you can check each measure.
+// =====================================================================================
+
+
+// -------------------------------------------------------------------------------------
+// _Measures table: settings
+// -------------------------------------------------------------------------------------
+
+Risk Free Rate = 0.02
+// Same assumption as config.toml. Shown as 2.0%.
+
+Trading Days = 252
+
+
+// -------------------------------------------------------------------------------------
+// fact_index_daily: S&P 500 price index
+// -------------------------------------------------------------------------------------
+
+Index First Close =
+VAR StartDay = MIN ( fact_index_daily[date] )
+RETURN
+    CALCULATE ( MAX ( fact_index_daily[close] ), fact_index_daily[date] = StartDay )
+// Expected: 17.66
+
+Index Last Close =
+VAR EndDay = MAX ( fact_index_daily[date] )
+RETURN
+    CALCULATE ( MAX ( fact_index_daily[close] ), fact_index_daily[date] = EndDay )
+// Expected: 7,443.28
+
+Years in Period =
+DIVIDE (
+    DATEDIFF ( MIN ( fact_index_daily[date] ), MAX ( fact_index_daily[date] ), DAY ),
+    365.25
+)
+// Expected: 98.55
+
+Index Price Return =
+DIVIDE ( [Index Last Close], [Index First Close] ) - 1
+// Expected: 42,047.7%
+
+Index Price CAGR =
+VAR Growth = DIVIDE ( [Index Last Close], [Index First Close] )
+VAR Years = [Years in Period]
+RETURN
+    IF ( Years > 0, POWER ( Growth, 1 / Years ) - 1 )
+// Expected: 6.32%
+
+Index Growth of 10000 =
+10000 * DIVIDE ( [Index Last Close], [Index First Close] )
+
+Index Annualized Volatility =
+STDEV.S ( fact_index_daily[daily_return] ) * SQRT ( [Trading Days] )
+// Expected: 18.92%
+
+Index Worst Fall From Peak =
+MIN ( fact_index_daily[drawdown] )
+// drawdown is measured from the all-time high (calculated in Python). Expected: -86.2%
+
+Index Period Return =
+// Return over the dates in the current filter context, measured from the previous
+// trading day's close (so a year's return starts from the prior year-end close).
+VAR PeriodStart = MIN ( dim_date[date] )
+VAR LastClose = [Index Last Close]
+VAR PriorTradingDay =
+    CALCULATE ( MAX ( fact_index_daily[date] ), REMOVEFILTERS ( dim_date ), dim_date[date] < PeriodStart )
+VAR PreviousClose =
+    CALCULATE ( MAX ( fact_index_daily[close] ), REMOVEFILTERS ( dim_date ), fact_index_daily[date] = PriorTradingDay )
+RETURN
+    DIVIDE ( LastClose, COALESCE ( PreviousClose, [Index First Close] ) ) - 1
+// Put dim_date[year] on an axis: 2008 should show -38.5%, 1954 +45.0%.
+
+Index Value Rebased to 10000 =
+// For line charts with dim_date[date] on the axis: 10,000 at the first date shown.
+VAR StartDate = CALCULATE ( MIN ( fact_index_daily[date] ), ALLSELECTED ( dim_date ) )
+VAR StartClose =
+    CALCULATE ( MAX ( fact_index_daily[close] ), ALLSELECTED ( dim_date ), fact_index_daily[date] = StartDate )
+RETURN
+    10000 * DIVIDE ( MAX ( fact_index_daily[close] ), StartClose )
+
+Index Total Return CAGR =
+// Uses the dividend-reinvested total return index (available from 1988).
+VAR StartDay = CALCULATE ( MIN ( fact_index_daily[date] ), NOT ISBLANK ( fact_index_daily[total_return_close] ) )
+VAR EndDay = MAX ( fact_index_daily[date] )
+VAR FirstValue = CALCULATE ( MAX ( fact_index_daily[total_return_close] ), fact_index_daily[date] = StartDay )
+VAR LastValue = CALCULATE ( MAX ( fact_index_daily[total_return_close] ), fact_index_daily[date] = EndDay )
+VAR Years = DIVIDE ( DATEDIFF ( StartDay, EndDay, DAY ), 365.25 )
+RETURN
+    IF ( Years > 0, POWER ( DIVIDE ( LastValue, FirstValue ), 1 / Years ) - 1 )
+// Expected: 11.44% (1988-2026)
+
+
+// -------------------------------------------------------------------------------------
+// bear_markets (not related to other tables; filtered by the dates selected in dim_date)
+// -------------------------------------------------------------------------------------
+
+Bear Markets in Period =
+VAR PeriodStart = MIN ( dim_date[date] )
+VAR PeriodEnd = MAX ( dim_date[date] )
+RETURN
+    COUNTROWS (
+        FILTER ( bear_markets, bear_markets[peak] >= PeriodStart && bear_markets[peak] <= PeriodEnd )
+    ) + 0
+// Expected: 12
+
+
+// -------------------------------------------------------------------------------------
+// fact_stock_daily: the 20 stocks (use with dim_stock[ticker] on rows or legend)
+// -------------------------------------------------------------------------------------
+
+Stock First Price =
+VAR StartDay = MIN ( fact_stock_daily[date] )
+RETURN
+    CALCULATE ( SUM ( fact_stock_daily[adj_close] ), fact_stock_daily[date] = StartDay )
+
+Stock Last Price =
+VAR EndDay = MAX ( fact_stock_daily[date] )
+RETURN
+    CALCULATE ( SUM ( fact_stock_daily[adj_close] ), fact_stock_daily[date] = EndDay )
+
+Stock Total Return =
+DIVIDE ( [Stock Last Price], [Stock First Price] ) - 1
+// Expected for NVDA: 42,037%; for PG: 127%
+
+Stock CAGR =
+VAR Days = DATEDIFF ( MIN ( fact_stock_daily[date] ), MAX ( fact_stock_daily[date] ), DAY )
+RETURN
+    IF ( Days > 0, POWER ( DIVIDE ( [Stock Last Price], [Stock First Price] ), 365.25 / Days ) - 1 )
+// Expected for NVDA: 68.8%
+
+Stock Annualized Return =
+AVERAGE ( fact_stock_daily[daily_return] ) * [Trading Days]
+
+Stock Annualized Volatility =
+STDEV.S ( fact_stock_daily[daily_return] ) * SQRT ( [Trading Days] )
+// Expected for NVDA: 48.2%; for KO: 17.9%
+
+Stock Sharpe Ratio =
+DIVIDE ( [Stock Annualized Return] - [Risk Free Rate], [Stock Annualized Volatility] )
+// Expected for NVDA: 1.29; COST: 0.86
+
+Stock Downside Deviation =
+VAR ReturnDays = FILTER ( fact_stock_daily, NOT ISBLANK ( fact_stock_daily[daily_return] ) )
+RETURN
+    SQRT ( AVERAGEX ( ReturnDays, IF ( fact_stock_daily[daily_return] < 0, fact_stock_daily[daily_return] ^ 2, 0 ) ) )
+        * SQRT ( [Trading Days] )
+
+Stock Sortino Ratio =
+DIVIDE ( [Stock Annualized Return] - [Risk Free Rate], [Stock Downside Deviation] )
+// Expected for NVDA: 1.99
+
+Stock Beta =
+// Covariance of the stock's daily returns with SPY's, divided by SPY's variance.
+VAR Days =
+    FILTER (
+        ADDCOLUMNS (
+            VALUES ( dim_date[date] ),
+            "@stock", CALCULATE ( SUM ( fact_stock_daily[daily_return] ) ),
+            "@market", CALCULATE ( SUM ( fact_benchmark_daily[daily_return] ) )
+        ),
+        NOT ISBLANK ( [@stock] ) && NOT ISBLANK ( [@market] )
+    )
+VAR MeanStock = AVERAGEX ( Days, [@stock] )
+VAR MeanMarket = AVERAGEX ( Days, [@market] )
+VAR Covariance = SUMX ( Days, ( [@stock] - MeanStock ) * ( [@market] - MeanMarket ) )
+VAR MarketVariance = SUMX ( Days, ( [@market] - MeanMarket ) ^ 2 )
+RETURN
+    DIVIDE ( Covariance, MarketVariance )
+// Expected for NVDA: 1.77; JNJ: 0.47
+
+Stock Growth of 10000 =
+// For line charts: dim_date[date] on the axis, dim_stock[ticker] in the legend.
+VAR StartDate = CALCULATE ( MIN ( fact_stock_daily[date] ), ALLSELECTED ( dim_date ) )
+VAR StartPrice =
+    CALCULATE ( SUM ( fact_stock_daily[adj_close] ), ALLSELECTED ( dim_date ), fact_stock_daily[date] = StartDate )
+RETURN
+    10000 * DIVIDE ( SUM ( fact_stock_daily[adj_close] ), StartPrice )
+
+
+// -------------------------------------------------------------------------------------
+// fact_benchmark_daily: S&P 500 benchmark (SPY, dividends reinvested)
+// -------------------------------------------------------------------------------------
+
+SPY Total Return =
+VAR StartDay = MIN ( fact_benchmark_daily[date] )
+VAR EndDay = MAX ( fact_benchmark_daily[date] )
+RETURN
+    DIVIDE (
+        CALCULATE ( SUM ( fact_benchmark_daily[spy_adj_close] ), fact_benchmark_daily[date] = EndDay ),
+        CALCULATE ( SUM ( fact_benchmark_daily[spy_adj_close] ), fact_benchmark_daily[date] = StartDay )
+    ) - 1
+// Expected (2015-2026): 337.3%
+
+SPY Sharpe Ratio =
+DIVIDE (
+    AVERAGE ( fact_benchmark_daily[daily_return] ) * [Trading Days] - [Risk Free Rate],
+    STDEV.S ( fact_benchmark_daily[daily_return] ) * SQRT ( [Trading Days] )
+)
+// Expected: 0.70
+
+SPY Growth of 10000 =
+VAR StartDate = CALCULATE ( MIN ( fact_benchmark_daily[date] ), ALLSELECTED ( dim_date ) )
+VAR StartPrice =
+    CALCULATE ( SUM ( fact_benchmark_daily[spy_adj_close] ), ALLSELECTED ( dim_date ), fact_benchmark_daily[date] = StartDate )
+RETURN
+    10000 * DIVIDE ( SUM ( fact_benchmark_daily[spy_adj_close] ), StartPrice )
+
+Stock Beats S&P 500 =
+IF ( [Stock Total Return] > [SPY Total Return], "Beat", "Trailed" )
+
+
+// -------------------------------------------------------------------------------------
+// dim_company: sectors and concentration (one row per company, share classes combined)
+// -------------------------------------------------------------------------------------
+
+Companies =
+COUNTROWS ( dim_company )
+// Expected: 500
+
+Share of Companies =
+DIVIDE ( [Companies], CALCULATE ( [Companies], ALL ( dim_company ) ) )
+
+Market Cap =
+SUM ( dim_company[market_cap] )
+
+Share of Index Value =
+DIVIDE ( [Market Cap], CALCULATE ( [Market Cap], ALL ( dim_company ) ) )
+// Expected for Information Technology: 33.6%
+
+Value vs Company Share (pts) =
+( [Share of Index Value] - [Share of Companies] ) * 100
+
+Top N Share of Index =
+// Requires the "Top N" what-if parameter (see the guide, step 6).
+VAR N = [Top N Value]
+RETURN
+    DIVIDE (
+        CALCULATE ( [Market Cap], ALL ( dim_company ), dim_company[size_rank] <= N ),
+        CALCULATE ( [Market Cap], ALL ( dim_company ) )
+    )
+// Expected with N = 10: 38.8%
+
+Average Monthly Return =
+// For the seasonality chart: dim_date[month] on the axis averages that month's return across years.
+// index_monthly is built in Power Query from fact_index_daily (one row per month, return vs the
+// previous month-end close) and related to dim_date on month_start.
+AVERAGE ( index_monthly[monthly_return] )
+// With dates from 1950: September is the weakest month (about -0.6%) and February is flat.
+
+
+// -------------------------------------------------------------------------------------
+// Dashboard measures: headline tiles, the stock picker and conditional colours
+// -------------------------------------------------------------------------------------
+
+Index Best Year =
+VAR YearReturns = ADDCOLUMNS ( VALUES ( dim_date[year] ), "@return", [Index Period Return] )
+VAR Best = TOPN ( 1, YearReturns, [@return], DESC )
+RETURN
+    MAXX ( Best, FORMAT ( [@return], "+0.0%;-0.0%" ) & "  (" & dim_date[year] & ")" )
+// Expected: +45.0%  (1954)
+
+Index Worst Year =
+VAR YearReturns = ADDCOLUMNS ( VALUES ( dim_date[year] ), "@return", [Index Period Return] )
+VAR Worst = TOPN ( 1, YearReturns, [@return], ASC )
+RETURN
+    MAXX ( Worst, FORMAT ( [@return], "+0.0%;-0.0%" ) & "  (" & dim_date[year] & ")" )
+// Expected: -47.1%  (1931)
+
+Index Return Colour =
+IF ( [Index Period Return] < 0, "#eb6263", "#0aac23" )
+
+Monthly Return Colour =
+IF ( [Average Monthly Return] < 0, "#eb6263", "#0aac23" )
+
+Average Years to Recover =
+VAR PeriodStart = MIN ( dim_date[date] )
+VAR PeriodEnd = MAX ( dim_date[date] )
+RETURN
+    AVERAGEX (
+        FILTER ( bear_markets, bear_markets[peak] >= PeriodStart && bear_markets[peak] <= PeriodEnd ),
+        bear_markets[years_peak_to_recovery]
+    )
+
+Prices Up To =
+"Prices up to " & FORMAT ( CALCULATE ( MAX ( fact_index_daily[date] ), REMOVEFILTERS ( dim_date ) ), "d mmm yyyy" )
+
+Largest Sector =
+VAR SectorShares = ADDCOLUMNS ( VALUES ( dim_company[sector] ), "@share", [Share of Index Value] )
+RETURN
+    MAXX ( TOPN ( 1, SectorShares, [@share], DESC ), dim_company[sector] )
+// Expected: Information Technology
+
+Largest Sector Share =
+MAXX ( VALUES ( dim_company[sector] ), [Share of Index Value] )
+// Expected: 33.6%
+
+Cumulative Share of Index =
+// Company Rank[Rank] on the axis: share of index value held by the largest N companies.
+VAR N = MAX ( 'Company Rank'[Rank] )
+RETURN
+    DIVIDE (
+        CALCULATE ( [Market Cap], ALL ( dim_company ), dim_company[size_rank] <= N ),
+        CALCULATE ( [Market Cap], ALL ( dim_company ) )
+    )
+
+Selected Ticker =
+// The stock picked in the Stock Picker slicer (a table not related to the others), NVDA if none.
+SELECTEDVALUE ( 'Stock Picker'[ticker], "NVDA" )
+
+Selected Stock Name =
+VAR Ticker = [Selected Ticker]
+RETURN
+    Ticker & " · " & LOOKUPVALUE ( dim_stock[company], dim_stock[ticker], Ticker )
+
+Selected Total Return =
+VAR Ticker = [Selected Ticker]
+RETURN
+    CALCULATE ( [Stock Total Return], dim_stock[ticker] = Ticker )
+
+Selected CAGR =
+VAR Ticker = [Selected Ticker]
+RETURN
+    CALCULATE ( [Stock CAGR], dim_stock[ticker] = Ticker )
+
+Selected Volatility =
+VAR Ticker = [Selected Ticker]
+RETURN
+    CALCULATE ( [Stock Annualized Volatility], dim_stock[ticker] = Ticker )
+
+Selected Sharpe Ratio =
+VAR Ticker = [Selected Ticker]
+RETURN
+    CALCULATE ( [Stock Sharpe Ratio], dim_stock[ticker] = Ticker )
+
+Selected Beta =
+VAR Ticker = [Selected Ticker]
+RETURN
+    CALCULATE ( [Stock Beta], dim_stock[ticker] = Ticker )
+
+Selected Growth of 10000 =
+VAR Ticker = [Selected Ticker]
+RETURN
+    CALCULATE ( [Stock Growth of 10000], dim_stock[ticker] = Ticker )
+
+Selected Excess Return =
+[Selected Total Return] - [SPY Total Return]
+// Expected for NVDA, full period: about +41,700% (42,037% against 337%)
+
+Excess Return Colour =
+IF ( [Selected Excess Return] < 0, "#eb6263", "#0aac23" )
+
+Sharpe Highlight Colour =
+IF ( SELECTEDVALUE ( dim_stock[ticker] ) = [Selected Ticker], "#338ced", "#3a4763" )
+
+Beta Colour =
+IF ( [Stock Beta] > 1, "#e76624", "#338ced" )
+
+Beats Colour =
+IF ( [Stock Total Return] > [SPY Total Return], "#0aac23", "#eb6263" )

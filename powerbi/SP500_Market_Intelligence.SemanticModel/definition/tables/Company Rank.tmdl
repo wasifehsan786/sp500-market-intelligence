@@ -1,0 +1,18 @@
+/// Whole numbers 1 to 50, the axis of the concentration curve.
+table 'Company Rank'
+	lineageTag: 40294ea8-6af4-4d17-90f1-3af8def22b5a
+
+	column Rank
+		dataType: int64
+		lineageTag: 2039fbed-75e3-4380-802d-8fc80c61d144
+		summarizeBy: none
+		sourceColumn: Rank
+
+	partition 'Company Rank' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromList({1..50}, Splitter.SplitByNothing(), type table [Rank = Int64.Type])
+				in
+				    Source
+

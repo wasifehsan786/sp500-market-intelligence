@@ -1,0 +1,80 @@
+/// Calendar table: one row per day from 30 Dec 1927. Marked as the date table.
+table dim_date
+	lineageTag: c78102da-70c0-4d98-a409-9489a33ddab3
+	dataCategory: Time
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 41afc70e-ddc9-43e7-a0e1-5409db60c17d
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: db8d294f-2f10-4c51-af22-46fc2823a97c
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: string
+		lineageTag: 6f1ea55f-35e1-4c47-be42-216715157b36
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column month_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: abdc8094-6981-4815-bfaf-ce7bbc24731f
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column month
+		dataType: string
+		lineageTag: 9569fd04-7b22-4767-a47b-c476ee693f5e
+		summarizeBy: none
+		sourceColumn: month
+		sortByColumn: month_number
+
+	column year_month
+		dataType: string
+		lineageTag: c378c7fb-c8c1-4303-9360-2cb353b57279
+		summarizeBy: none
+		sourceColumn: year_month
+
+	column decade
+		dataType: string
+		lineageTag: a31006f3-b0ad-483b-9315-4275b5b4f37a
+		summarizeBy: none
+		sourceColumn: decade
+
+	column weekday
+		dataType: string
+		lineageTag: 8fd3223a-1b59-4b9b-a336-91b820624f9f
+		summarizeBy: none
+		sourceColumn: weekday
+
+	column is_trading_day
+		dataType: boolean
+		lineageTag: 8216bffb-8181-4a65-918a-e71f0a83fa94
+		summarizeBy: none
+		sourceColumn: is_trading_day
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Kept model columns" = Table.SelectColumns(#"Promoted headers", {"date", "year", "quarter", "month_number", "month", "year_month", "decade", "weekday", "is_trading_day"}),
+				    #"Replaced blanks with null" = Table.ReplaceValue(#"Kept model columns", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Kept model columns")),
+				    #"Converted flags to true or false" = Table.TransformColumns(#"Replaced blanks with null", {{"is_trading_day", each _ = "True", type logical}}),
+				    #"Changed types" = Table.TransformColumnTypes(#"Converted flags to true or false", {{"date", type date}, {"year", Int64.Type}, {"quarter", type text}, {"month_number", Int64.Type}, {"month", type text}, {"year_month", type text}, {"decade", type text}, {"weekday", type text}}, "en-US")
+				in
+				    #"Changed types"
+

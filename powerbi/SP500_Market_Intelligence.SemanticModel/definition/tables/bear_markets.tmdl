@@ -1,0 +1,57 @@
+/// Falls of 20% or more from an all-time high: peak, trough, recovery dates and size of the fall.
+table bear_markets
+	lineageTag: 852b7011-64c3-4861-84cc-1a349d3ea4c3
+
+	column peak
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 96fd389e-2d41-4fbe-96ab-145846cb754d
+		summarizeBy: none
+		sourceColumn: peak
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column trough
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ff6502a6-3edd-46d7-9f9f-83c3109a5a98
+		summarizeBy: none
+		sourceColumn: trough
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column recovery
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 43f89109-cbf4-40c9-aeda-719ca770a363
+		summarizeBy: none
+		sourceColumn: recovery
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fall
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 7fb20d5a-f887-4cb1-8922-9dc03f1ba983
+		summarizeBy: none
+		sourceColumn: fall
+
+	column years_peak_to_recovery
+		dataType: double
+		formatString: 0.0
+		lineageTag: e4cf378b-64ad-4502-8827-3db035e0d7a7
+		summarizeBy: none
+		sourceColumn: years_peak_to_recovery
+
+	partition bear_markets = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "bear_markets.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    #"Kept model columns" = Table.SelectColumns(#"Promoted headers", {"peak", "trough", "recovery", "fall", "years_peak_to_recovery"}),
+				    #"Replaced blanks with null" = Table.ReplaceValue(#"Kept model columns", "", null, Replacer.ReplaceValue, Table.ColumnNames(#"Kept model columns")),
+				    #"Changed types" = Table.TransformColumnTypes(#"Replaced blanks with null", {{"peak", type date}, {"trough", type date}, {"recovery", type date}, {"fall", type number}, {"years_peak_to_recovery", type number}}, "en-US")
+				in
+				    #"Changed types"
+

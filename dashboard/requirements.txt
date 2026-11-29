@@ -1,0 +1,8 @@
+# Packages for the Streamlit dashboard only (used by Streamlit Community Cloud).
+# The dashboard imports the project code from src/ directly, so the project itself is not installed.
+streamlit>=1.50
+plotly>=6.0
+pandas>=2.2
+numpy>=2.0
+scipy>=1.13
+pyarrow>=17

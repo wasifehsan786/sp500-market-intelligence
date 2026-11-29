@@ -1,0 +1,7 @@
+dataset,file,downloaded_on,rows
+S&P 500 price index (^GSPC),sp500_index.csv,2026-07-21,24753
+Top 20 stocks,top20_stocks.csv,2026-07-21,2901
+S&P 500 constituents (Wikipedia),sp500_companies.csv,2026-07-20,503
+S&P 500 total return index (^SP500TR),sp500_total_return.csv,2026-11-29,9708
+SPY with dividends reinvested,spy_total_return.csv,2026-11-29,2902
+Constituent market caps,sp500_market_caps.csv,2026-11-29,503

@@ -1,0 +1,29 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+annotation PBI_QueryOrder = ["bear_markets","Company Rank","dim_company","dim_date","dim_stock","fact_benchmark_daily","fact_index_daily","fact_stock_daily","index_monthly","Stock Picker","Top N","_Measures","DataFolder"]
+
+ref table bear_markets
+ref table 'Company Rank'
+ref table dim_company
+ref table dim_date
+ref table dim_stock
+ref table fact_benchmark_daily
+ref table fact_index_daily
+ref table fact_stock_daily
+ref table index_monthly
+ref table 'Stock Picker'
+ref table 'Top N'
+ref table _Measures
+
+ref cultureInfo en-US
+

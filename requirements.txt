@@ -1,0 +1,3 @@
+# Installs this project (the src/sp500 package, in editable mode) with everything
+# needed to run the notebooks and tests. Dependencies are listed in pyproject.toml.
+-e .[notebooks,dashboard,dev]

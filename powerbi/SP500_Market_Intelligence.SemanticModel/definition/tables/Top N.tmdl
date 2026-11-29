@@ -1,0 +1,19 @@
+/// What-if parameter for the Top N slicer: whole numbers 1 to 50.
+table 'Top N'
+	lineageTag: fc22b67b-44ab-4182-a5c3-d55d4d33dbf1
+
+	column 'Top N'
+		dataType: int64
+		formatString: 0
+		lineageTag: b22a681c-1fd0-414c-8521-fb010e7c4a05
+		summarizeBy: none
+		sourceColumn: Top N
+
+	partition 'Top N' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromList({1..50}, Splitter.SplitByNothing(), type table [#"Top N" = Int64.Type])
+				in
+				    Source
+

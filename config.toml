@@ -1,0 +1,29 @@
+# Project settings. Change values here rather than in the code or notebooks.
+
+[period]
+index_start = "1927-01-01"         # ^GSPC history starts on 1927-12-30
+stocks_start = "2015-01-01"
+total_return_start = "1988-01-01"  # ^SP500TR history starts in 1988
+end = "2026-07-20"                 # last trading day included in the analysis
+
+[stocks]
+tickers = [
+    "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL",
+    "META", "TSLA", "JPM", "JNJ", "XOM",
+    "PG", "UNH", "HD", "MA", "ABBV",
+    "BAC", "CVX", "KO", "COST", "AVGO",
+]
+
+[analysis]
+# Assumed average annual risk-free rate (3-month US T-bill) over 2015-2026,
+# used in the Sharpe and Sortino ratios
+risk_free_rate = 0.02
+trading_days_per_year = 252
+
+[sources]
+constituents_url = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+
+[validation]
+# First trading day expected in each cleaned dataset
+index_first_date = "1927-12-30"
+stocks_first_date = "2015-01-02"

@@ -1,0 +1,34 @@
+# Python virtual environment (recreate with: python -m venv venv)
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors and OS files
+.vs/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test downloads (python scripts/download_data.py --out data/raw_check)
+data/raw_check/
+
+# Packaging metadata from the editable install
+*.egg-info/
+
+# pytest
+.pytest_cache/
+
+# DuckDB database (rebuilt from data/ by notebook 06 or sp500.database.build())
+data/*.duckdb
+data/*.duckdb.wal
+
+# Power BI Desktop local files (data cache and personal settings)
+powerbi/*.SemanticModel/.pbi/localSettings.json
+powerbi/*.SemanticModel/.pbi/cache.abf
+powerbi/*.Report/.pbi/localSettings.json

@@ -1,0 +1,492 @@
+/// All report measures, grouped in display folders.
+table _Measures
+	lineageTag: 78154b1e-ad10-4b53-bdc9-16b8b7bf704b
+
+	/// Same assumption as config.toml. Shown as 2.0%.
+	measure 'Risk Free Rate' = 0.02
+		formatString: 0.0%
+		displayFolder: Settings
+		lineageTag: 006caaa8-ff61-4ee3-afe7-501667562acf
+
+	measure 'Trading Days' = 252
+		formatString: 0
+		displayFolder: Settings
+		lineageTag: 07949643-74f3-4193-9606-37c90ad32a9a
+
+	/// Number of largest companies picked in the Top N slicer (10 when nothing is picked).
+	measure 'Top N Value' = SELECTEDVALUE ( 'Top N'[Top N], 10 )
+		formatString: 0
+		displayFolder: Settings
+		lineageTag: 971925d9-f943-46e6-b1f1-1b87dcf80116
+
+	/// Expected: 17.66
+	measure 'Index First Close' =
+			VAR StartDay = MIN ( fact_index_daily[date] )
+			RETURN
+			    CALCULATE ( MAX ( fact_index_daily[close] ), fact_index_daily[date] = StartDay )
+		formatString: #,0.00
+		displayFolder: Index
+		lineageTag: 3b8aa918-fb76-42a6-98d1-a89e6a8a375d
+
+	/// Expected: 7,443.28
+	measure 'Index Last Close' =
+			VAR EndDay = MAX ( fact_index_daily[date] )
+			RETURN
+			    CALCULATE ( MAX ( fact_index_daily[close] ), fact_index_daily[date] = EndDay )
+		formatString: #,0.00
+		displayFolder: Index
+		lineageTag: 861c5918-dc08-49a8-9a3a-5f96ce795f0d
+
+	/// Expected: 98.55
+	measure 'Years in Period' =
+			DIVIDE (
+			    DATEDIFF ( MIN ( fact_index_daily[date] ), MAX ( fact_index_daily[date] ), DAY ),
+			    365.25
+			)
+		formatString: 0.00
+		displayFolder: Index
+		lineageTag: c7337cda-22da-4d53-a3b3-99669ee6b156
+
+	/// Expected: 42,047.7%
+	measure 'Index Price Return' = DIVIDE ( [Index Last Close], [Index First Close] ) - 1
+		formatString: #,0.0%
+		displayFolder: Index
+		lineageTag: ee487332-9a81-4d4f-9c09-78ad85481c93
+
+	/// Expected: 6.32%
+	measure 'Index Price CAGR' =
+			VAR Growth = DIVIDE ( [Index Last Close], [Index First Close] )
+			VAR Years = [Years in Period]
+			RETURN
+			    IF ( Years > 0, POWER ( Growth, 1 / Years ) - 1 )
+		formatString: 0.00%
+		displayFolder: Index
+		lineageTag: 599b6dc3-117f-4af3-8026-074532992202
+
+	measure 'Index Growth of 10000' = 10000 * DIVIDE ( [Index Last Close], [Index First Close] )
+		formatString: \$#,0
+		displayFolder: Index
+		lineageTag: 893d72fe-cdac-4e55-8d79-9dcd39b8ab22
+
+	/// Expected: 18.92%
+	measure 'Index Annualized Volatility' = STDEV.S ( fact_index_daily[daily_return] ) * SQRT ( [Trading Days] )
+		formatString: 0.00%
+		displayFolder: Index
+		lineageTag: d6f1dd70-ea61-4a3a-9c3d-11f8ab2fd035
+
+	/// drawdown is measured from the all-time high (calculated in Python). Expected: -86.2%
+	measure 'Index Worst Fall From Peak' = MIN ( fact_index_daily[drawdown] )
+		formatString: 0.0%
+		displayFolder: Index
+		lineageTag: d8315a28-232e-43cf-a13e-be3d9a86d23f
+
+	/// Return over the dates in the current filter context, measured from the previous
+	/// trading day's close (so a year's return starts from the prior year-end close).
+	/// Put dim_date[year] on an axis: 2008 should show -38.5%, 1954 +45.0%.
+	measure 'Index Period Return' =
+			VAR PeriodStart = MIN ( dim_date[date] )
+			VAR LastClose = [Index Last Close]
+			VAR PriorTradingDay =
+			    CALCULATE ( MAX ( fact_index_daily[date] ), REMOVEFILTERS ( dim_date ), dim_date[date] < PeriodStart )
+			VAR PreviousClose =
+			    CALCULATE ( MAX ( fact_index_daily[close] ), REMOVEFILTERS ( dim_date ), fact_index_daily[date] = PriorTradingDay )
+			RETURN
+			    DIVIDE ( LastClose, COALESCE ( PreviousClose, [Index First Close] ) ) - 1
+		formatString: 0.0%
+		displayFolder: Index
+		lineageTag: eecebc3e-5017-4c3e-9392-058ae931d2ba
+
+	/// For line charts with dim_date[date] on the axis: 10,000 at the first date shown.
+	measure 'Index Value Rebased to 10000' =
+			VAR StartDate = CALCULATE ( MIN ( fact_index_daily[date] ), ALLSELECTED ( dim_date ) )
+			VAR StartClose =
+			    CALCULATE ( MAX ( fact_index_daily[close] ), ALLSELECTED ( dim_date ), fact_index_daily[date] = StartDate )
+			RETURN
+			    10000 * DIVIDE ( MAX ( fact_index_daily[close] ), StartClose )
+		formatString: \$#,0
+		displayFolder: Index
+		lineageTag: e02bd00f-0a8a-4e59-a3ea-9626a8244947
+
+	/// Uses the dividend-reinvested total return index (available from 1988).
+	/// Expected: 11.44% (1988-2026)
+	measure 'Index Total Return CAGR' =
+			VAR StartDay = CALCULATE ( MIN ( fact_index_daily[date] ), NOT ISBLANK ( fact_index_daily[total_return_close] ) )
+			VAR EndDay = MAX ( fact_index_daily[date] )
+			VAR FirstValue = CALCULATE ( MAX ( fact_index_daily[total_return_close] ), fact_index_daily[date] = StartDay )
+			VAR LastValue = CALCULATE ( MAX ( fact_index_daily[total_return_close] ), fact_index_daily[date] = EndDay )
+			VAR Years = DIVIDE ( DATEDIFF ( StartDay, EndDay, DAY ), 365.25 )
+			RETURN
+			    IF ( Years > 0, POWER ( DIVIDE ( LastValue, FirstValue ), 1 / Years ) - 1 )
+		formatString: 0.00%
+		displayFolder: Index
+		lineageTag: f53a4042-67c5-4ce0-8ff3-afd6f8f22b1c
+
+	/// Expected: 12
+	measure 'Bear Markets in Period' =
+			VAR PeriodStart = MIN ( dim_date[date] )
+			VAR PeriodEnd = MAX ( dim_date[date] )
+			RETURN
+			    COUNTROWS (
+			        FILTER ( bear_markets, bear_markets[peak] >= PeriodStart && bear_markets[peak] <= PeriodEnd )
+			    ) + 0
+		formatString: 0
+		displayFolder: Index
+		lineageTag: 42aca3ea-695f-40de-8c00-d7a39c360c8e
+
+	measure 'Stock First Price' =
+			VAR StartDay = MIN ( fact_stock_daily[date] )
+			RETURN
+			    CALCULATE ( SUM ( fact_stock_daily[adj_close] ), fact_stock_daily[date] = StartDay )
+		formatString: #,0.00
+		displayFolder: Stocks
+		lineageTag: ce4ed78d-409a-4e00-8ab1-c62d34504abf
+
+	measure 'Stock Last Price' =
+			VAR EndDay = MAX ( fact_stock_daily[date] )
+			RETURN
+			    CALCULATE ( SUM ( fact_stock_daily[adj_close] ), fact_stock_daily[date] = EndDay )
+		formatString: #,0.00
+		displayFolder: Stocks
+		lineageTag: 619d0f76-6060-4a85-8f0d-578e15cd012a
+
+	/// Expected for NVDA: 42,037%; for PG: 127%
+	measure 'Stock Total Return' = DIVIDE ( [Stock Last Price], [Stock First Price] ) - 1
+		formatString: #,0%
+		displayFolder: Stocks
+		lineageTag: f658bacc-2fc0-47db-bf3e-425aad0506b7
+
+	/// Expected for NVDA: 68.8%
+	measure 'Stock CAGR' =
+			VAR Days = DATEDIFF ( MIN ( fact_stock_daily[date] ), MAX ( fact_stock_daily[date] ), DAY )
+			RETURN
+			    IF ( Days > 0, POWER ( DIVIDE ( [Stock Last Price], [Stock First Price] ), 365.25 / Days ) - 1 )
+		formatString: 0.0%
+		displayFolder: Stocks
+		lineageTag: 09a28c62-5fb6-4608-99b7-2adf8f9c9adb
+
+	measure 'Stock Annualized Return' = AVERAGE ( fact_stock_daily[daily_return] ) * [Trading Days]
+		formatString: 0.0%
+		displayFolder: Stocks
+		lineageTag: db2ba3b4-5afd-4f19-89e3-0befc0ab9ecd
+
+	/// Expected for NVDA: 48.2%; for KO: 17.9%
+	measure 'Stock Annualized Volatility' = STDEV.S ( fact_stock_daily[daily_return] ) * SQRT ( [Trading Days] )
+		formatString: 0.0%
+		displayFolder: Stocks
+		lineageTag: 656eb42b-59f4-484e-9fa5-276a2e54a564
+
+	/// Expected for NVDA: 1.29; COST: 0.86
+	measure 'Stock Sharpe Ratio' = DIVIDE ( [Stock Annualized Return] - [Risk Free Rate], [Stock Annualized Volatility] )
+		formatString: 0.00
+		displayFolder: Stocks
+		lineageTag: ff811ee2-66f8-4ab4-aa54-ba8f0145b26d
+
+	measure 'Stock Downside Deviation' =
+			VAR ReturnDays = FILTER ( fact_stock_daily, NOT ISBLANK ( fact_stock_daily[daily_return] ) )
+			RETURN
+			    SQRT ( AVERAGEX ( ReturnDays, IF ( fact_stock_daily[daily_return] < 0, fact_stock_daily[daily_return] ^ 2, 0 ) ) )
+			        * SQRT ( [Trading Days] )
+		formatString: 0.0%
+		displayFolder: Stocks
+		lineageTag: 4eb549d2-e10e-46d8-8f05-dfd66528d810
+
+	/// Expected for NVDA: 1.99
+	measure 'Stock Sortino Ratio' = DIVIDE ( [Stock Annualized Return] - [Risk Free Rate], [Stock Downside Deviation] )
+		formatString: 0.00
+		displayFolder: Stocks
+		lineageTag: 2d837e23-a267-42a6-92f3-b0e0ac75d2af
+
+	/// Covariance of the stock's daily returns with SPY's, divided by SPY's variance.
+	/// Expected for NVDA: 1.77; JNJ: 0.47
+	measure 'Stock Beta' =
+			VAR Days =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( dim_date[date] ),
+			            "@stock", CALCULATE ( SUM ( fact_stock_daily[daily_return] ) ),
+			            "@market", CALCULATE ( SUM ( fact_benchmark_daily[daily_return] ) )
+			        ),
+			        NOT ISBLANK ( [@stock] ) && NOT ISBLANK ( [@market] )
+			    )
+			VAR MeanStock = AVERAGEX ( Days, [@stock] )
+			VAR MeanMarket = AVERAGEX ( Days, [@market] )
+			VAR Covariance = SUMX ( Days, ( [@stock] - MeanStock ) * ( [@market] - MeanMarket ) )
+			VAR MarketVariance = SUMX ( Days, ( [@market] - MeanMarket ) ^ 2 )
+			RETURN
+			    DIVIDE ( Covariance, MarketVariance )
+		formatString: 0.00
+		displayFolder: Stocks
+		lineageTag: df41df76-b486-4ba9-9005-2302dd03a32f
+
+	/// For line charts: dim_date[date] on the axis, dim_stock[ticker] in the legend.
+	measure 'Stock Growth of 10000' =
+			VAR StartDate = CALCULATE ( MIN ( fact_stock_daily[date] ), ALLSELECTED ( dim_date ) )
+			VAR StartPrice =
+			    CALCULATE ( SUM ( fact_stock_daily[adj_close] ), ALLSELECTED ( dim_date ), fact_stock_daily[date] = StartDate )
+			RETURN
+			    10000 * DIVIDE ( SUM ( fact_stock_daily[adj_close] ), StartPrice )
+		formatString: \$#,0
+		displayFolder: Stocks
+		lineageTag: 297eaebf-8dfe-42b4-97ab-226be788d09a
+
+	/// Expected (2015-2026): 337.3%
+	measure 'SPY Total Return' =
+			VAR StartDay = MIN ( fact_benchmark_daily[date] )
+			VAR EndDay = MAX ( fact_benchmark_daily[date] )
+			RETURN
+			    DIVIDE (
+			        CALCULATE ( SUM ( fact_benchmark_daily[spy_adj_close] ), fact_benchmark_daily[date] = EndDay ),
+			        CALCULATE ( SUM ( fact_benchmark_daily[spy_adj_close] ), fact_benchmark_daily[date] = StartDay )
+			    ) - 1
+		formatString: 0.0%
+		displayFolder: Benchmark
+		lineageTag: 9fb1e663-3016-4e1e-8958-72c311c51faa
+
+	/// Expected: 0.70
+	measure 'SPY Sharpe Ratio' =
+			DIVIDE (
+			    AVERAGE ( fact_benchmark_daily[daily_return] ) * [Trading Days] - [Risk Free Rate],
+			    STDEV.S ( fact_benchmark_daily[daily_return] ) * SQRT ( [Trading Days] )
+			)
+		formatString: 0.00
+		displayFolder: Benchmark
+		lineageTag: 7c1f6db5-d375-4ea3-9a55-d11fa69364ee
+
+	measure 'SPY Growth of 10000' =
+			VAR StartDate = CALCULATE ( MIN ( fact_benchmark_daily[date] ), ALLSELECTED ( dim_date ) )
+			VAR StartPrice =
+			    CALCULATE ( SUM ( fact_benchmark_daily[spy_adj_close] ), ALLSELECTED ( dim_date ), fact_benchmark_daily[date] = StartDate )
+			RETURN
+			    10000 * DIVIDE ( SUM ( fact_benchmark_daily[spy_adj_close] ), StartPrice )
+		formatString: \$#,0
+		displayFolder: Benchmark
+		lineageTag: c2cd7c53-b7b1-40cb-b6ee-f3e03197bfc9
+
+	measure 'Stock Beats S&P 500' = IF ( [Stock Total Return] > [SPY Total Return], "Beat", "Trailed" )
+		displayFolder: Stocks
+		lineageTag: 9570caf6-6ea8-4d4a-9423-72f1ab00e585
+
+	/// Expected: 500
+	measure Companies = COUNTROWS ( dim_company )
+		formatString: #,0
+		displayFolder: Sectors and concentration
+		lineageTag: 10f46b36-44ef-492a-b8f1-69ba863e505e
+
+	measure 'Share of Companies' = DIVIDE ( [Companies], CALCULATE ( [Companies], ALL ( dim_company ) ) )
+		formatString: 0.0%
+		displayFolder: Sectors and concentration
+		lineageTag: 45a7c63e-3bbb-4bf8-b86e-729c38a637d0
+
+	measure 'Market Cap' = SUM ( dim_company[market_cap] )
+		formatString: \$#,0
+		displayFolder: Sectors and concentration
+		lineageTag: 60ccac5c-e7cb-41c4-8f2a-ab5580c9c3ed
+
+	/// Expected for Information Technology: 33.6%
+	measure 'Share of Index Value' = DIVIDE ( [Market Cap], CALCULATE ( [Market Cap], ALL ( dim_company ) ) )
+		formatString: 0.0%
+		displayFolder: Sectors and concentration
+		lineageTag: a5a639b5-1a17-4bfa-ae97-3464148355c9
+
+	measure 'Value vs Company Share (pts)' = ( [Share of Index Value] - [Share of Companies] ) * 100
+		formatString: +0.0;-0.0;0.0
+		displayFolder: Sectors and concentration
+		lineageTag: afa1e3a7-e615-4031-bd11-21ef9d533b7c
+
+	/// Requires the "Top N" what-if parameter (see the guide, step 6).
+	/// Expected with N = 10: 38.8%
+	measure 'Top N Share of Index' =
+			VAR N = [Top N Value]
+			RETURN
+			    DIVIDE (
+			        CALCULATE ( [Market Cap], ALL ( dim_company ), dim_company[size_rank] <= N ),
+			        CALCULATE ( [Market Cap], ALL ( dim_company ) )
+			    )
+		formatString: 0.0%
+		displayFolder: Sectors and concentration
+		lineageTag: e0474cb3-0a9a-4ce1-878c-ef2f4648a1f1
+
+	/// For the seasonality chart: dim_date[month] on the axis averages that month's return across years.
+	/// index_monthly is built in Power Query from fact_index_daily (one row per month, return vs the
+	/// previous month-end close) and related to dim_date on month_start.
+	/// With dates from 1950: September is the weakest month (about -0.6%) and February is flat.
+	measure 'Average Monthly Return' = AVERAGE ( index_monthly[monthly_return] )
+		formatString: 0.00%
+		displayFolder: Index
+		lineageTag: cb97d108-789b-4d79-a5e8-c3bb4359c975
+
+	/// Expected: +45.0%  (1954)
+	measure 'Index Best Year' =
+			
+			VAR YearReturns =
+			    ADDCOLUMNS (
+			        FILTER ( VALUES ( dim_date[year] ), NOT ISBLANK ( dim_date[year] ) ),
+			        "@return", [Index Period Return]
+			    )
+			VAR Best = TOPN ( 1, YearReturns, [@return], DESC )
+			RETURN
+			    MAXX ( Best, FORMAT ( [@return], "+0.0%;-0.0%" ) & "  (" & dim_date[year] & ")" )
+		displayFolder: Index
+		lineageTag: f6946d0f-857a-4078-bfed-4c79e952433d
+
+	/// Expected: -47.1%  (1931)
+	measure 'Index Worst Year' =
+			
+			VAR YearReturns =
+			    ADDCOLUMNS (
+			        FILTER ( VALUES ( dim_date[year] ), NOT ISBLANK ( dim_date[year] ) ),
+			        "@return", [Index Period Return]
+			    )
+			VAR Worst = TOPN ( 1, YearReturns, [@return], ASC )
+			RETURN
+			    MAXX ( Worst, FORMAT ( [@return], "+0.0%;-0.0%" ) & "  (" & dim_date[year] & ")" )
+		displayFolder: Index
+		lineageTag: dd750da4-c44c-48b5-8c7f-7f18de60c708
+
+	measure 'Index Return Colour' = IF ( [Index Period Return] < 0, "#eb6263", "#0aac23" )
+		displayFolder: Colours
+		lineageTag: 7260e5e7-c4f5-4cd4-9acf-6b5dcdcb992e
+
+	measure 'Monthly Return Colour' = IF ( [Average Monthly Return] < 0, "#eb6263", "#0aac23" )
+		displayFolder: Colours
+		lineageTag: 08061063-1172-4ac5-b8ec-b9dda622e704
+
+	measure 'Average Years to Recover' =
+			VAR PeriodStart = MIN ( dim_date[date] )
+			VAR PeriodEnd = MAX ( dim_date[date] )
+			RETURN
+			    AVERAGEX (
+			        FILTER ( bear_markets, bear_markets[peak] >= PeriodStart && bear_markets[peak] <= PeriodEnd ),
+			        bear_markets[years_peak_to_recovery]
+			    )
+		formatString: 0.0
+		displayFolder: Index
+		lineageTag: 049e3aed-8a4a-42fb-82aa-003564d0ea27
+
+	measure 'Prices Up To' = "Prices up to " & FORMAT ( CALCULATE ( MAX ( fact_index_daily[date] ), REMOVEFILTERS ( dim_date ) ), "d mmm yyyy" )
+		displayFolder: Index
+		lineageTag: 100d2fde-6550-4c3a-b87d-2d68b2762650
+
+	/// Expected: Information Technology
+	measure 'Largest Sector' =
+			VAR SectorShares = ADDCOLUMNS ( VALUES ( dim_company[sector] ), "@share", [Share of Index Value] )
+			RETURN
+			    MAXX ( TOPN ( 1, SectorShares, [@share], DESC ), dim_company[sector] )
+		displayFolder: Sectors and concentration
+		lineageTag: 6204c424-2e02-4085-b03e-3530b958a4d6
+
+	/// Expected: 33.6%
+	measure 'Largest Sector Share' = MAXX ( VALUES ( dim_company[sector] ), [Share of Index Value] )
+		formatString: 0.0%
+		displayFolder: Sectors and concentration
+		lineageTag: 4b10501c-a3fa-403d-8a4e-4fecc541b8c1
+
+	/// Company Rank[Rank] on the axis: share of index value held by the largest N companies.
+	measure 'Cumulative Share of Index' =
+			VAR N = MAX ( 'Company Rank'[Rank] )
+			RETURN
+			    DIVIDE (
+			        CALCULATE ( [Market Cap], ALL ( dim_company ), dim_company[size_rank] <= N ),
+			        CALCULATE ( [Market Cap], ALL ( dim_company ) )
+			    )
+		formatString: 0.0%
+		displayFolder: Sectors and concentration
+		lineageTag: 26c90d79-4302-4abd-99fd-1bb22e745d65
+
+	/// The stock picked in the Stock Picker slicer (a table not related to the others), NVDA if none.
+	measure 'Selected Ticker' = SELECTEDVALUE ( 'Stock Picker'[ticker], "NVDA" )
+		displayFolder: Stock picker
+		lineageTag: 2914b949-07c7-4cd6-82ca-f700047f1911
+
+	measure 'Selected Stock Name' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    Ticker & " · " & LOOKUPVALUE ( dim_stock[company], dim_stock[ticker], Ticker )
+		displayFolder: Stock picker
+		lineageTag: 113bb9de-1f09-464c-b31f-4c9930b707b8
+
+	measure 'Selected Total Return' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    CALCULATE ( [Stock Total Return], dim_stock[ticker] = Ticker )
+		formatString: #,0%
+		displayFolder: Stock picker
+		lineageTag: 35ffc984-3ffe-4e5f-b4bb-bee65679ae28
+
+	measure 'Selected CAGR' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    CALCULATE ( [Stock CAGR], dim_stock[ticker] = Ticker )
+		formatString: 0.0%
+		displayFolder: Stock picker
+		lineageTag: 5aac604e-842b-4205-9e65-510a2bf0a09b
+
+	measure 'Selected Volatility' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    CALCULATE ( [Stock Annualized Volatility], dim_stock[ticker] = Ticker )
+		formatString: 0.0%
+		displayFolder: Stock picker
+		lineageTag: ddf6fb47-1318-4d21-beba-71053e371dec
+
+	measure 'Selected Sharpe Ratio' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    CALCULATE ( [Stock Sharpe Ratio], dim_stock[ticker] = Ticker )
+		formatString: 0.00
+		displayFolder: Stock picker
+		lineageTag: 0c71c779-8dc3-4d75-b130-ef675b8f1c3c
+
+	measure 'Selected Beta' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    CALCULATE ( [Stock Beta], dim_stock[ticker] = Ticker )
+		formatString: 0.00
+		displayFolder: Stock picker
+		lineageTag: 87a5a552-aff1-4e4b-86ea-bb0924cc55d7
+
+	measure 'Selected Growth of 10000' =
+			VAR Ticker = [Selected Ticker]
+			RETURN
+			    CALCULATE ( [Stock Growth of 10000], dim_stock[ticker] = Ticker )
+		formatString: \$#,0
+		displayFolder: Stock picker
+		lineageTag: e751811c-f796-4377-b6bc-99937e82281c
+
+	/// Expected for NVDA, full period: about +41,700% (42,037% against 337%)
+	measure 'Selected Excess Return' = [Selected Total Return] - [SPY Total Return]
+		formatString: +#,0%;-#,0%;0%
+		displayFolder: Stock picker
+		lineageTag: faf7d9ba-5ad4-4b27-a059-5f4524f34a9c
+
+	measure 'Excess Return Colour' = IF ( [Selected Excess Return] < 0, "#eb6263", "#0aac23" )
+		displayFolder: Colours
+		lineageTag: 73ee14b7-5d3f-40ea-9216-b0ca235fba99
+
+	measure 'Sharpe Highlight Colour' = IF ( SELECTEDVALUE ( dim_stock[ticker] ) = [Selected Ticker], "#338ced", "#3a4763" )
+		displayFolder: Colours
+		lineageTag: d86febbc-6cde-4738-9ac9-11004ecd5983
+
+	measure 'Beta Colour' = IF ( [Stock Beta] > 1, "#e76624", "#338ced" )
+		displayFolder: Colours
+		lineageTag: 7fa9f69e-123d-456f-bc57-d8aca84c9cf7
+
+	measure 'Beats Colour' = IF ( [Stock Total Return] > [SPY Total Return], "#0aac23", "#eb6263" )
+		displayFolder: Colours
+		lineageTag: add36842-86da-43e5-8d4d-e7e8fc9a9fc7
+
+	column Column1
+		dataType: string
+		isHidden
+		lineageTag: 7ef59efd-2587-4a0d-adcf-79c3a3badd3e
+		summarizeBy: none
+		sourceColumn: Column1
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Column1 = text], {})
+				in
+				    Source
+
