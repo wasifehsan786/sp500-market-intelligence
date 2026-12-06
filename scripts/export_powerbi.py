@@ -12,7 +12,7 @@ Writes to powerbi/data/:
     fact_benchmark_daily.csv  SPY with dividends reinvested, one row per trading day
     bear_markets.csv          every fall of 20% or more (calculated with sp500.metrics)
 
-See docs/powerbi_guide.md for how to build the report from these files.
+The tables and their relationships are described in docs/data_dictionary.md.
 """
 
 import pandas as pd
