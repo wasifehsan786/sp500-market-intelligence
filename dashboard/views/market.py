@@ -49,7 +49,7 @@ fig = go.Figure(go.Scatter(x=growth.index, y=growth, mode="lines", line={"color"
                            name="Value of $10,000", hovertemplate="%{x|%d %b %Y}<br>$%{y:,.0f}<extra></extra>"))
 for _, e in episodes.iterrows():
     recovery = e["recovery"] if pd.notna(e["recovery"]) else window.index[-1]
-    fig.add_vrect(x0=e["peak"], x1=min(recovery, window.index[-1]), fillcolor=NEGATIVE, opacity=0.07, line_width=0)
+    fig.add_vrect(x0=e["peak"], x1=min(recovery, window.index[-1]), fillcolor=NEGATIVE, opacity=0.12, line_width=0)
 if log_scale:
     fig.update_yaxes(type="log", dtick=1)   # label powers of ten only
 fig.update_yaxes(tickprefix="$", tickformat=",.0f")
@@ -60,7 +60,7 @@ st.plotly_chart(fig, width="stretch")
 
 dd = metrics.drawdown(window) * 100
 fig = go.Figure(go.Scatter(x=dd.index, y=dd, fill="tozeroy", mode="lines", line={"color": NEGATIVE, "width": 0.8},
-                           fillcolor="rgba(236,70,71,0.85)", hovertemplate="%{x|%d %b %Y}<br>%{y:.1f}% below peak<extra></extra>"))
+                           fillcolor="rgba(235,98,99,0.85)", hovertemplate="%{x|%d %b %Y}<br>%{y:.1f}% below peak<extra></extra>"))
 fig.update_yaxes(ticksuffix="%", range=[min(dd.min() * 1.08, -5), 2])
 style(fig, f"Deepest fall: {dd.min():.0f}% below the previous peak", "Fall from the running peak at each date",
       height=260, legend=False)

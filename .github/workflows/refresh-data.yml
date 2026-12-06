@@ -1,0 +1,76 @@
+# Refreshes the data once a month and opens a pull request with the results.
+#
+# Moves the end date in config.toml to the last completed trading day, re-downloads every
+# raw dataset, re-runs notebooks 01-07 (which rebuild data/cleaned and the charts in images/),
+# re-exports the Power BI CSVs, then runs the tests and data checks. Nothing reaches main
+# until the pull request is reviewed and merged; merging redeploys the Streamlit app.
+#
+# Run it by hand from the Actions tab: "Refresh data" > "Run workflow".
+name: Refresh data
+
+on:
+  schedule:
+    - cron: "17 6 2 * *"   # 06:17 UTC on the 2nd of each month, after the previous month's last close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install the project
+        run: pip install -r requirements.txt
+
+      - name: Move the end date to the last completed trading day
+        id: end
+        run: python scripts/set_end_date.py
+
+      - name: Re-download the data and re-run the notebooks
+        if: steps.end.outputs.changed == 'true'
+        run: python run_pipeline.py --refresh
+
+      - name: Re-export the Power BI data
+        if: steps.end.outputs.changed == 'true'
+        run: python scripts/export_powerbi.py
+
+      - name: Unit tests
+        if: steps.end.outputs.changed == 'true'
+        run: pytest -v
+
+      - name: Validate the refreshed data
+        if: steps.end.outputs.changed == 'true'
+        run: python scripts/validate_data.py
+
+      - name: Open a pull request
+        if: steps.end.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          END_DATE: ${{ steps.end.outputs.end_date }}
+        run: |
+          branch="data-refresh-${END_DATE}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A
+          git commit -m "Refresh data to ${END_DATE}"
+          git push --force -u origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Refresh data to ${END_DATE}" \
+            --body "Monthly data refresh: prices, constituents and market caps re-downloaded up to ${END_DATE}; notebooks, data/cleaned, images/ and the Power BI CSVs rebuilt. Tests and the 25 data checks passed.
+
+          Before merging, update the figures in the README's Key findings and Recommendations tables from notebook 07 (they are written by hand). After merging, the Streamlit app redeploys with the new data; refresh the Power BI report in Power BI Desktop to load the new CSVs."

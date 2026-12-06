@@ -3,6 +3,8 @@
 `run_checks()` prints PASS or FAIL for every check and returns True only if all pass.
 """
 
+from datetime import date
+
 import pandas as pd
 
 from . import config
@@ -70,7 +72,8 @@ def _check_companies(r: _Report) -> None:
     r.check("every row has a symbol and sector", df[["symbol", "gics_sector"]].notna().all().all())
     sectors = set(df["gics_sector"].unique())
     r.check("sectors are the 11 GICS sectors", sectors == GICS_SECTORS, f"unexpected: {sorted(sectors - GICS_SECTORS)}")
-    r.check("founded years are plausible (1600-2026)", df["founded_year"].dropna().between(1600, 2026).all())
+    this_year = date.today().year
+    r.check(f"founded years are plausible (1600-{this_year})", df["founded_year"].dropna().between(1600, this_year).all())
     r.check("date_added is a date", pd.api.types.is_datetime64_any_dtype(df["date_added"]))
 
 

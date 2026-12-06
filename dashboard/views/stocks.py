@@ -2,7 +2,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from common import (BENCHMARK, MAX_SERIES, colour_for, config, end_labels, footer, load, metrics, money,
+from common import (BENCHMARK, MAX_SERIES, SURFACE, colour_for, config, end_labels, footer, load, metrics, money,
                     style)
 
 d = load()
@@ -91,7 +91,7 @@ fig = go.Figure()
 for t in tickers:
     fig.add_scatter(x=[table.loc[t, "ann_volatility_pct"]], y=[table.loc[t, "cagr_pct"]], mode="markers+text",
                     name=t, text=[t], textposition="top center", marker={"color": colours[t], "size": 13,
-                    "line": {"color": "white", "width": 2}},
+                    "line": {"color": SURFACE, "width": 2}},
                     hovertemplate=f"{t}<br>Volatility %{{x:.1f}}%<br>CAGR %{{y:.1f}}%<extra></extra>")
 fig.add_scatter(x=[table.loc["S&P 500", "ann_volatility_pct"]], y=[table.loc["S&P 500", "cagr_pct"]],
                 mode="markers+text", name="S&P 500", text=["S&P 500"], textposition="top center",

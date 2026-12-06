@@ -2,7 +2,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from common import (BENCHMARK, BLUE, NEUTRAL, SERIES, config, footer, load, metrics, money, pct, style)
+from common import (BENCHMARK, BLUE, NEUTRAL, OTHER, SERIES, config, footer, load, metrics, money, pct, style)
 
 d = load()
 prices, spy = d["prices"], d["spy"]
@@ -124,7 +124,7 @@ if drift is not None:
             bands[f"Other {len(drift.columns) - 4}"] = drift.drop(columns=largest).sum(axis=1)
         fig = go.Figure()
         for i, col in enumerate(bands.columns):
-            colour = SERIES[i] if i < 4 else "#d9d9d9"
+            colour = SERIES[i] if i < 4 else OTHER
             fig.add_scatter(x=bands.index, y=bands[col] * 100, name=col, stackgroup="w", mode="lines",
                             line={"width": 0.5, "color": colour}, fillcolor=colour,
                             hovertemplate=f"{col}: %{{y:.1f}}%<extra></extra>")

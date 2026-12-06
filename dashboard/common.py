@@ -14,12 +14,15 @@ if str(SRC) not in sys.path:
 
 from sp500 import config, data, metrics  # noqa: E402
 
-# Colour-blind-validated categorical palette, fixed order (same as sp500.plots)
-SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+# Dark theme. The same eight hues as sp500.plots, stepped for a dark surface and checked for
+# colour-blind separation and 3:1 contrast against SURFACE. Fixed order, never cycled.
+SURFACE = "#191919"          # chart background (matches secondaryBackgroundColor in .streamlit/config.toml)
+SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
 BLUE, ORANGE, AQUA = SERIES[:3]
-BENCHMARK = "#191919"        # the S&P 500 benchmark is always drawn in near-black, dashed
-TEXT, TEXT_2, GRID, NEUTRAL, NEGATIVE = "#191919", "#666666", "#e6e6e6", "#9c9c9c", "#ec4647"
-DIVERGING = [[0, "#a8282a"], [0.25, NEGATIVE], [0.5, "#efefef"], [0.75, "#338ced"], [1, "#1757ac"]]
+BENCHMARK = "#efefef"        # the S&P 500 benchmark is always drawn in near-white, dashed
+TEXT, TEXT_2, GRID, NEUTRAL, NEGATIVE = "#efefef", "#9c9c9c", "#303030", "#6b6b6b", "#eb6263"
+OTHER = "#474747"            # de-emphasised "everything else" fills
+DIVERGING = [[0, "#a8282a"], [0.25, "#dc3c3d"], [0.5, "#383838"], [0.75, "#338ced"], [1, "#9dc8f7"]]
 
 MAX_SERIES = len(SERIES)
 
@@ -80,16 +83,16 @@ def style(fig: go.Figure, title: str, subtitle: str = "", height: int = 420, leg
         title={"text": title_html, "x": 0, "xanchor": "left", "font": {"size": 15, "color": TEXT}},
         height=height,
         margin={"l": 10, "r": 10, "t": 70 if subtitle else 50, "b": 40 if legend else 10},
-        paper_bgcolor="white",
-        plot_bgcolor="white",
+        paper_bgcolor=SURFACE,
+        plot_bgcolor=SURFACE,
         font={"color": TEXT_2, "size": 12},
         colorway=SERIES,
         showlegend=legend,
         legend={"orientation": "h", "yanchor": "top", "y": -0.12, "xanchor": "left", "x": 0, "font": {"color": TEXT}},
-        hoverlabel={"bgcolor": "white", "font": {"color": TEXT}},
+        hoverlabel={"bgcolor": "#262626", "bordercolor": GRID, "font": {"color": TEXT}},
     )
-    fig.update_xaxes(showgrid=True, gridcolor=GRID, linecolor=GRID, zeroline=False)
-    fig.update_yaxes(showgrid=True, gridcolor=GRID, linecolor=GRID, zeroline=False)
+    fig.update_xaxes(showgrid=True, gridcolor=GRID, linecolor="#474747", zeroline=False)
+    fig.update_yaxes(showgrid=True, gridcolor=GRID, linecolor="#474747", zeroline=False)
     return fig
 
 

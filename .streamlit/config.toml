@@ -1,10 +1,11 @@
-# Dashboard theme (Streamlit reads this when run from the project root, locally or on Streamlit Community Cloud)
+# Dashboard theme (Streamlit reads this when run from the project root, locally or on Streamlit Community Cloud).
+# Dark theme; chart colours live in dashboard/common.py and use the same surface.
 [theme]
-base = "light"
-primaryColor = "#257de0"
-textColor = "#191919"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f6f6f4"
+base = "dark"
+primaryColor = "#338ced"
+textColor = "#efefef"
+backgroundColor = "#0b0b0b"
+secondaryBackgroundColor = "#191919"
 
 [browser]
 gatherUsageStats = false
