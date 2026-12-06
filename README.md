@@ -33,7 +33,7 @@ An end-to-end analytics project: a tested Python data pipeline, SQL analysis in 
 | 2 | **If the client wants stock picks, cap each position or rebalance at least once a year.** | Left alone, NVIDIA grew from 5% to 60% of an equal-weight portfolio. Rebalanced yearly over 2018–2026, the same 20 stocks had a Sharpe ratio of 1.12 against the index's 0.66, with a similar worst fall (-34.5% vs -33.7%). |
 | 3 | **Check real technology exposure before adding more, and plan cash needs for a 50% fall.** | An S&P 500 fund is already 33.1% Information Technology and 37.9% in 10 companies. Four falls of 48% or more since 1928 each took 5 to 25 years to recover on price. |
 
-The full write-up, with two further recommendations, is in the [executive report](notebooks/07_Executive_Report_And_Business_Insights.ipynb). For a one-page summary, see the [case study (PDF)](docs/case_study.pdf); every table, column and measure is described in the [data dictionary](docs/data_dictionary.md).
+The full write-up, with two further recommendations, is in the [executive report](notebooks/07_Executive_Report_And_Business_Insights.ipynb). For a one-page summary, see the [case study (PDF)](docs/case_study.pdf); the business requirements, user stories and KPI definitions are in the [requirements document](docs/requirements.md); every table, column and measure is described in the [data dictionary](docs/data_dictionary.md).
 
 | The index since 1927 (log scale) | Total return by stock vs the S&P 500 |
 |---|---|
@@ -115,7 +115,7 @@ The raw data in `data/raw/` is a fixed snapshot, so results are reproducible; `d
 ├── scripts/          download, validate and Power BI export scripts
 ├── data/raw/         downloaded snapshot        data/cleaned/  pipeline output
 ├── images/           every chart and dashboard screenshot
-├── docs/             one-page case study (PDF), data dictionary with the data model, deployment guide
+├── docs/             requirements, one-page case study (PDF), data dictionary with the data model, deployment guide
 ├── run_pipeline.py   one command for the whole analysis
 └── config.toml       analysis period, tickers, risk-free rate
 ```
