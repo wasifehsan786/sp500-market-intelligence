@@ -161,6 +161,6 @@ Python (pandas, NumPy, SciPy, Matplotlib, seaborn) · DuckDB SQL · Streamlit an
 
 ## Author
 
-**Wasif Ehsan** · Business Analytics · [GitHub @wasifehsan786](https://github.com/wasifehsan786)
+**Wasif Ehsan** · Data and Business Analyst (MS Business Analytics) · [GitHub @wasifehsan786](https://github.com/wasifehsan786) · [wasifehsan2864@gmail.com](mailto:wasifehsan2864@gmail.com)
 
 Licensed under the [MIT License](LICENSE).
