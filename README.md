@@ -143,7 +143,7 @@ The choices that shaped the results, and why I made them:
 | 20 large stocks (adjusted for dividends and splits) | Yahoo Finance | Daily, 2 Jan 2015 – 4 Dec 2026 |
 | Constituents, sectors and market caps | Wikipedia, Yahoo Finance | Current list of 503 index members (500 companies) |
 
-- **Refresh.** A GitHub Actions workflow (`.github/workflows/refresh-data.yml`) re-downloads all the data on the 2nd of each month, re-runs the pipeline, tests and 25 data checks, and opens a pull request. Merging it updates the live app.
+- **Refresh.** A GitHub Actions workflow (`.github/workflows/refresh-data.yml`) re-downloads all the data on the 2nd of each month, re-runs the pipeline, tests and 25 data checks, and, only if everything passes, commits the new data, which updates the live app. The figures quoted in this README are as of 4 Dec 2026.
 
 - **Dividends.** Long-run index figures are price returns; dividends are only available from 1988, when the total-return index starts.
 - **Early history.** Data before March 1957 comes from a smaller predecessor index. Early rows have closing prices only, and volume is missing until 1949.

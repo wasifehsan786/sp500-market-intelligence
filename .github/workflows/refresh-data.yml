@@ -1,9 +1,9 @@
-# Refreshes the data once a month and opens a pull request with the results.
+# Refreshes the data once a month and commits the results to main.
 #
 # Moves the end date in config.toml to the last completed trading day, re-downloads every
 # raw dataset, re-runs notebooks 01-07 (which rebuild data/cleaned and the charts in images/),
-# re-exports the Power BI CSVs, then runs the tests and data checks. Nothing reaches main
-# until the pull request is reviewed and merged; merging redeploys the Streamlit app.
+# re-exports the Power BI CSVs, then runs the tests and data checks. Only if every test and
+# check passes is the refresh committed to main, which redeploys the Streamlit app.
 #
 # Run it by hand from the Actions tab: "Refresh data" > "Run workflow".
 name: Refresh data
@@ -15,7 +15,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: refresh-data
@@ -56,21 +55,14 @@ jobs:
         if: steps.end.outputs.changed == 'true'
         run: python scripts/validate_data.py
 
-      - name: Open a pull request
+      - name: Commit the refresh to main
         if: steps.end.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           END_DATE: ${{ steps.end.outputs.end_date }}
         run: |
-          branch="data-refresh-${END_DATE}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
+          git config user.name "Wasif Ehsan"
+          git config user.email "wasifehsan2864@gmail.com"
           git add -A
+          git diff --cached --quiet && { echo "Nothing changed"; exit 0; }
           git commit -m "Refresh data to ${END_DATE}"
-          git push --force -u origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "Refresh data to ${END_DATE}" \
-            --body "Monthly data refresh: prices, constituents and market caps re-downloaded up to ${END_DATE}; notebooks, data/cleaned, images/ and the Power BI CSVs rebuilt. Tests and the 25 data checks passed.
-
-          Before merging, update the figures in the README's Key findings and Recommendations tables from notebook 07 (they are written by hand). After merging, the Streamlit app redeploys with the new data; refresh the Power BI report in Power BI Desktop to load the new CSVs."
+          git push origin HEAD:main
