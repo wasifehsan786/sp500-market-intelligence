@@ -33,6 +33,17 @@ if len(window) < 60:
 colours = colour_for(tickers, "stocks")
 years = metrics.years_between(window.index[0], window.index[-1])
 
+# ------------------------------------------------------------------ KPI strip: each stock against the S&P 500
+bench_total = bench.iloc[-1] / bench.iloc[0] - 1
+st.caption(f"Total return over the period; the arrow compares each stock with the S&P 500 ({bench_total:.0%}).")
+strip = st.columns(min(len(tickers), 4))
+for col, t in zip(strip, tickers[:4]):
+    total = window[t].iloc[-1] / window[t].iloc[0] - 1
+    monthly_t = window[t].resample("ME").last().dropna()
+    col.metric(t, f"{total:,.0%}", delta=f"{(total - bench_total) * 100:+,.0f} pts vs S&P 500",
+               help=f"{t}: total return with dividends reinvested, from {window.index[0]:%d %b %Y} to {window.index[-1]:%d %b %Y}.",
+               chart_data=monthly_t / monthly_t.iloc[0], chart_type="line")
+
 # ------------------------------------------------------------------ growth chart
 growth = window / window.iloc[0] * 10_000
 bench_growth = bench / bench.iloc[0] * 10_000

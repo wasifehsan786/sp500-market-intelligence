@@ -20,12 +20,18 @@ pages = [
     st.Page(HERE / "views" / "portfolio.py", url_path="portfolio", title="Portfolio simulator", icon=":material/account_balance_wallet:"),
 ]
 
+def reset_filters() -> None:
+    """Clear every slider, selector and toggle on every page."""
+    st.session_state.clear()
+
+
 with st.sidebar:
     st.markdown("### S&P 500 Market Intelligence")
     st.caption(
         "Nearly a century of S&P 500 history, today's sector concentration, and the "
         "20 largest US companies since 2015."
     )
+    st.button("Reset filters", icon=":material/restart_alt:", on_click=reset_filters, width="stretch")
 
 st.navigation(pages).run()
 

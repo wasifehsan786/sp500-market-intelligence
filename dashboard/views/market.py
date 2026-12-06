@@ -35,13 +35,32 @@ episodes = episodes_all[(episodes_all["peak"] >= window.index[0]) & (episodes_al
 annual = metrics.annual_returns(window)
 annual = annual[annual.index > window.index[0].year] if window.index[0].month > 1 else annual
 
-# ------------------------------------------------------------------ KPIs
+# ------------------------------------------------------------------ KPIs (value, comparison with the whole history, trend)
+full = series.dropna()
+full_daily = full.pct_change().dropna()
+full_cagr = metrics.cagr(full.iloc[-1] / full.iloc[0], metrics.years_between(full.index[0], full.index[-1]))
+full_vol = metrics.annualized_volatility(full_daily)
+full_fall = metrics.max_drawdown(full)
+cagr_now = metrics.cagr(window.iloc[-1] / window.iloc[0], years_in_window)
+vol_now = metrics.annualized_volatility(daily)
+fall_now = metrics.max_drawdown(window)
+monthly = window.resample("ME").last().dropna()
+rolling_cagr_note = "Compared with the whole history of the selected index."
+
 k = st.columns(5)
-k[0].metric("Annual growth (CAGR)", pct(metrics.cagr(window.iloc[-1] / window.iloc[0], years_in_window)))
-k[1].metric("Growth of $10,000", f"${10_000 * window.iloc[-1] / window.iloc[0]:,.0f}")
-k[2].metric("Annualized volatility", pct(metrics.annualized_volatility(daily)))
-k[3].metric("Worst fall from a peak", pct(metrics.max_drawdown(window)))
-k[4].metric("Bear markets (20%+ falls)", f"{len(episodes)}")
+k[0].metric("Annual growth (CAGR)", pct(cagr_now), delta=f"{(cagr_now - full_cagr) * 100:+.1f} pts vs all history" if abs(cagr_now - full_cagr) >= 0.0005 else None,
+            help="Average yearly growth rate over the period. " + rolling_cagr_note,
+            chart_data=monthly / monthly.iloc[0], chart_type="line")
+k[1].metric("Growth of $10,000", f"${10_000 * window.iloc[-1] / window.iloc[0]:,.0f}",
+            help="What $10,000 invested at the start of the period would be worth at the end.",
+            chart_data=monthly / monthly.iloc[0], chart_type="area")
+k[2].metric("Annualized volatility", pct(vol_now), delta=f"{(vol_now - full_vol) * 100:+.1f} pts vs all history" if abs(vol_now - full_vol) >= 0.0005 else None,
+            delta_color="inverse",
+            help="Standard deviation of daily returns x square root of 252. Higher means bigger swings.")
+k[3].metric("Worst fall from a peak", pct(fall_now), delta=f"{(fall_now - full_fall) * 100:+.1f} pts vs all history" if abs(fall_now - full_fall) >= 0.0005 else None,
+            help="The largest drop from a running peak to a later low (maximum drawdown).")
+k[4].metric("Bear markets (20%+ falls)", f"{len(episodes)}", delta=f"{len(episodes_all)} in all history" if len(episodes) != len(episodes_all) else None,
+            delta_color="off", help="Falls of 20% or more from a peak, counted by peak date inside the period.")
 
 # ------------------------------------------------------------------ growth and drawdown
 growth = window / window.iloc[0] * 10_000
