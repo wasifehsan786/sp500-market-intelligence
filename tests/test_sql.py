@@ -25,8 +25,10 @@ def prices():
 
 def test_tables_are_loaded(con):
     summary = database.table_summary(con).set_index("table")["rows"]
-    assert summary["stock_prices"] == 58040
-    assert summary["companies"] == 503
+    # Counts come from the data files, not fixed numbers, so the test still passes after a data refresh
+    stocks = data.load_stocks()
+    assert summary["stock_prices"] == len(stocks) == 20 * stocks["date"].nunique()
+    assert 495 <= summary["companies"] <= 510    # the index has about 503 members; the list changes over time
     assert summary["index_prices"] > 24000
 
 
@@ -52,7 +54,7 @@ def test_bear_markets_match_python(con):
     sql = database.run_query("04_index_bear_markets", con)
     index = data.load_index().set_index("Date")["Close"]
     python = metrics.drawdown_episodes(index, min_depth=-0.20)
-    assert len(sql) == len(python) == 12
+    assert len(sql) == len(python) >= 12          # 12 bear markets up to Jul 2026; a refresh can only add more
     assert (pd.to_datetime(sql["peak"]).values == python["peak"].values).all()
     assert (pd.to_datetime(sql["trough"]).values == python["trough"].values).all()
     assert np.allclose(sql["depth"], python["depth"])
