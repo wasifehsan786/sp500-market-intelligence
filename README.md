@@ -2,6 +2,8 @@
 
 **What has owning the S&P 500 actually delivered since 1927, how concentrated is it today, and did picking today's biggest stocks beat simply owning the index?**
 
+**Who it is for:** a wealth advisor deciding how to build a client's US equity allocation: a low-cost index fund at the core, a basket of today's mega-cap winners, or a mix of both. Every finding below is framed around that decision.
+
 An end-to-end analytics project: a tested Python data pipeline, SQL analysis in DuckDB, an executive report, a five-page Streamlit app and a Power BI report, all built from one reproducible dataset.
 
 [![tests](https://github.com/wasifehsan786/sp500-market-intelligence/actions/workflows/tests.yml/badge.svg)](https://github.com/wasifehsan786/sp500-market-intelligence/actions/workflows/tests.yml)
@@ -23,7 +25,15 @@ An end-to-end analytics project: a tested Python data pipeline, SQL analysis in 
 | 4 | **One stock drove most of the gain.** | In an equal-weight portfolio of the 20 stocks, NVIDIA produced 71% of the profit and grew from 5% to 69% of the portfolio. |
 | 5 | **Diversification fails when it is needed most.** | The average correlation between the 20 stocks jumped from 0.30 to 0.71 in the March 2020 crash. |
 
-The full write-up, with recommendations, is in the [executive report](notebooks/07_Executive_Report_And_Business_Insights.ipynb).
+## Recommendations
+
+| # | Recommendation | Evidence |
+|---|---|---|
+| 1 | **Make a total-return index fund the core holding, and judge it on total return, not price.** | Dividends lifted the return from 9.1% to 11.4% a year since 1988, turning $10,000 into about $651,000 instead of $291,000. Only 9 of 20 of today's largest stocks beat the index per unit of risk. |
+| 2 | **If the client wants stock picks, cap each position or rebalance at least once a year.** | Left alone, NVIDIA grew from 5% to 69% of an equal-weight portfolio. Rebalanced yearly over 2018–2026, the same 20 stocks had a Sharpe ratio of 1.14 against the index's 0.69, with a similar worst fall (-34.5% vs -33.7%). |
+| 3 | **Check real technology exposure before adding more, and plan cash needs for a 50% fall.** | An S&P 500 fund is already 33.6% Information Technology and 38.8% in 10 companies. Four falls of 48% or more since 1928 each took 5 to 25 years to recover on price. |
+
+The full write-up, with two further recommendations, is in the [executive report](notebooks/07_Executive_Report_And_Business_Insights.ipynb).
 
 | The index since 1927 (log scale) | Total return by stock vs the S&P 500 |
 |---|---|
@@ -64,9 +74,12 @@ flowchart LR
 
 **Streamlit** ([live app](https://sp500-market-intelligence.streamlit.app)): market overview, sectors and concentration, stock comparison, risk, and a portfolio simulator that builds and backtests equal-weight, minimum-variance or custom portfolios against the index.
 
+<!-- TODO: record a 20-30 second walkthrough of the live app, save it as images/streamlit_demo.gif, then replace this comment with:
+![Streamlit app walkthrough](images/streamlit_demo.gif) -->
+
 ![Streamlit portfolio simulator](images/dashboard_portfolio.png)
 
-**Power BI** (`powerbi/SP500_Market_Intelligence.pbip`): four pages with sidebar navigation and filters, KPI tiles, a stock picker and colour-coded returns. A [PDF](powerbi/SP500_Market_Intelligence.pdf) is included for anyone without Power BI. To open or rebuild it, see the [Power BI guide](docs/powerbi_guide.md).
+**Power BI** ([`powerbi/SP500_Market_Intelligence.pbix`](powerbi/SP500_Market_Intelligence.pbix)): four pages with sidebar navigation and filters, KPI tiles, a stock picker and colour-coded returns. The source is also saved in PBIP format (the `.Report` and `.SemanticModel` folders), so every page, visual and DAX measure can be reviewed as text. A [PDF](powerbi/SP500_Market_Intelligence.pdf) is included for anyone without Power BI. To refresh its data, run `python scripts/export_powerbi.py`.
 
 | Sectors and concentration | Stock comparison | Risk |
 |---|---|---|
@@ -103,10 +116,22 @@ The raw data in `data/raw/` is a fixed snapshot, so results are reproducible; `d
 ├── scripts/          download, validate and Power BI export scripts
 ├── data/raw/         downloaded snapshot        data/cleaned/  pipeline output
 ├── images/           every chart and dashboard screenshot
-├── docs/             Power BI guide, dashboard deployment guide
+├── docs/             dashboard deployment guide
 ├── run_pipeline.py   one command for the whole analysis
 └── config.toml       analysis period, tickers, risk-free rate
 ```
+
+---
+
+## My Decisions
+
+The choices that shaped the results, and why I made them:
+
+- **I named survivorship bias instead of hiding it.** The 20 stocks are today's largest companies, which flatters stock picking. I kept them because they are what an investor is tempted to buy now, but every stock result is read as a best case, and the conclusion (most did not beat the index after risk) holds even with that bias in their favour.
+- **I kept the bad 1935 price and documented it.** A SQL rule (`sql/15_data_quality_price_spikes.sql`) flags one-day spikes that are more than 8 times the recent typical move and reversed the next day. It caught the 16 April 1935 close. Deleting or editing source data silently is worse than a documented, negligible error, so the row stays and the limitation is listed below.
+- **I used DuckDB for the SQL layer.** It is a single file with no server, reads the cleaned Parquet files directly, and supports window functions and `QUALIFY`, so anyone can clone the repo and run all 15 queries. The SQL results are tested against the Python results, so the two cannot drift apart.
+- **I report total return wherever dividends are available.** Price-only figures understate what investors earned by about 2.3 points a year, so the 1927 figures are labelled as price returns and the comparisons from 1988 and 2015 include dividends.
+- **I rebalanced backtests without look-ahead.** Portfolio weights use only data available at each rebalance date, so the backtest results are not inflated by information from the future.
 
 ---
 
