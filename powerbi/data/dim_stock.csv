@@ -1,21 +1,21 @@
 ticker,company,sector,sub_industry
 ABBV,AbbVie,Health Care,Biotechnology
-META,Meta Platforms,Communication Services,Interactive Media & Services
-TSLA,"Tesla, Inc.",Consumer Discretionary,Automobile Manufacturers
-JPM,JPMorgan Chase,Financials,Diversified Banks
-XOM,ExxonMobil,Energy,Integrated Oil & Gas
-BAC,Bank of America,Financials,Diversified Banks
-GOOGL,Alphabet Inc. (Class A),Communication Services,Interactive Media & Services
+GOOGL,Alphabet Inc. (Class A),Communication Services,Interactive Media & Services
 AMZN,Amazon,Consumer Discretionary,Broadline Retail
-NVDA,Nvidia,Information Technology,Semiconductors
-HD,Home Depot (The),Consumer Discretionary,Home Improvement Retail
 AAPL,Apple Inc.,Information Technology,"Technology Hardware, Storage & Peripherals"
-UNH,UnitedHealth Group,Health Care,Managed Health Care
-COST,Costco,Consumer Staples,Consumer Staples Merchandise Retail
-MSFT,Microsoft,Information Technology,Systems Software
-MA,Mastercard,Financials,Transaction & Payment Processing Services
+BAC,Bank of America,Financials,Diversified Banks
 AVGO,Broadcom,Information Technology,Semiconductors
-KO,Coca-Cola Company (The),Consumer Staples,Soft Drinks & Non-alcoholic Beverages
-JNJ,Johnson & Johnson,Health Care,Pharmaceuticals
 CVX,Chevron Corporation,Energy,Integrated Oil & Gas
+KO,Coca-Cola Company (The),Consumer Staples,Soft Drinks & Non-alcoholic Beverages
+COST,Costco,Consumer Staples,Consumer Staples Merchandise Retail
+XOM,ExxonMobil,Energy,Integrated Oil & Gas
+HD,Home Depot (The),Consumer Discretionary,Home Improvement Retail
+JNJ,Johnson & Johnson,Health Care,Pharmaceuticals
+JPM,JPMorgan Chase,Financials,Diversified Banks
+MA,Mastercard,Financials,Transaction & Payment Processing Services
+META,Meta Platforms,Communication Services,Interactive Media & Services
+MSFT,Microsoft,Information Technology,Systems Software
+NVDA,Nvidia,Information Technology,Semiconductors
 PG,Procter & Gamble,Consumer Staples,Personal Care Products
+TSLA,"Tesla, Inc.",Consumer Discretionary,Automobile Manufacturers
+UNH,UnitedHealth Group,Health Care,Managed Health Care

@@ -19,19 +19,19 @@ An end-to-end analytics project: a tested Python data pipeline, SQL analysis in 
 
 | | Finding | Evidence |
 |---|---|---|
-| 1 | **The long-run return is real, and so are the falls.** | 6.3% a year on price since 1927, and 11.4% a year with dividends since 1988. Along the way: 12 bear markets, including an 86% fall in 1929–32 that took 25 years to recover. |
-| 2 | **"500 companies" is far less diversified than it sounds.** | Information Technology is 14.7% of the companies but 33.6% of the value; the 10 largest companies hold 38.8%. |
-| 3 | **Picking big winners mostly did not beat the index after risk.** | 13 of 20 of today's largest stocks beat the S&P 500 on total return since 2015, but only 9 did so per unit of risk (Sharpe ratio above 0.70). |
-| 4 | **One stock drove most of the gain.** | In an equal-weight portfolio of the 20 stocks, NVIDIA produced 71% of the profit and grew from 5% to 69% of the portfolio. |
+| 1 | **The long-run return is real, and so are the falls.** | 6.3% a year on price since 1927, and 11.3% a year with dividends since 1988. Along the way: 12 bear markets, including an 86% fall in 1929–32 that took 25 years to recover. |
+| 2 | **"500 companies" is far less diversified than it sounds.** | Information Technology is 15.1% of the companies but 33.1% of the value; the 10 largest companies hold 37.9%. |
+| 3 | **Picking big winners mostly did not beat the index after risk.** | 14 of 20 of today's largest stocks beat the S&P 500 on total return since 2015, but only 10 did so per unit of risk (Sharpe ratio above 0.67). |
+| 4 | **One stock drove most of the gain.** | In an equal-weight portfolio of the 20 stocks, NVIDIA produced 62% of the profit and grew from 5% to 60% of the portfolio. |
 | 5 | **Diversification fails when it is needed most.** | The average correlation between the 20 stocks jumped from 0.30 to 0.71 in the March 2020 crash. |
 
 ## Recommendations
 
 | # | Recommendation | Evidence |
 |---|---|---|
-| 1 | **Make a total-return index fund the core holding, and judge it on total return, not price.** | Dividends lifted the return from 9.1% to 11.4% a year since 1988, turning $10,000 into about $651,000 instead of $291,000. Only 9 of 20 of today's largest stocks beat the index per unit of risk. |
-| 2 | **If the client wants stock picks, cap each position or rebalance at least once a year.** | Left alone, NVIDIA grew from 5% to 69% of an equal-weight portfolio. Rebalanced yearly over 2018–2026, the same 20 stocks had a Sharpe ratio of 1.14 against the index's 0.69, with a similar worst fall (-34.5% vs -33.7%). |
-| 3 | **Check real technology exposure before adding more, and plan cash needs for a 50% fall.** | An S&P 500 fund is already 33.6% Information Technology and 38.8% in 10 companies. Four falls of 48% or more since 1928 each took 5 to 25 years to recover on price. |
+| 1 | **Make a total-return index fund the core holding, and judge it on total return, not price.** | Dividends lifted the return from 9.0% to 11.3% a year since 1988, turning $10,000 into about $641,000 instead of $285,000. Only 10 of 20 of today's largest stocks beat the index per unit of risk. |
+| 2 | **If the client wants stock picks, cap each position or rebalance at least once a year.** | Left alone, NVIDIA grew from 5% to 60% of an equal-weight portfolio. Rebalanced yearly over 2018–2026, the same 20 stocks had a Sharpe ratio of 1.12 against the index's 0.66, with a similar worst fall (-34.5% vs -33.7%). |
+| 3 | **Check real technology exposure before adding more, and plan cash needs for a 50% fall.** | An S&P 500 fund is already 33.1% Information Technology and 37.9% in 10 companies. Four falls of 48% or more since 1928 each took 5 to 25 years to recover on price. |
 
 The full write-up, with two further recommendations, is in the [executive report](notebooks/07_Executive_Report_And_Business_Insights.ipynb).
 
@@ -139,9 +139,9 @@ The choices that shaped the results, and why I made them:
 
 | Dataset | Source | Coverage |
 |---|---|---|
-| S&P 500 price index (`^GSPC`) | Yahoo Finance | Daily, 30 Dec 1927 – 20 Jul 2026 |
+| S&P 500 price index (`^GSPC`) | Yahoo Finance | Daily, 30 Dec 1927 – 4 Dec 2026 |
 | S&P 500 total-return index (`^SP500TR`) and SPY | Yahoo Finance | Daily, from 1988 and 2015 |
-| 20 large stocks (adjusted for dividends and splits) | Yahoo Finance | Daily, 2 Jan 2015 – 20 Jul 2026 |
+| 20 large stocks (adjusted for dividends and splits) | Yahoo Finance | Daily, 2 Jan 2015 – 4 Dec 2026 |
 | Constituents, sectors and market caps | Wikipedia, Yahoo Finance | Current list of 503 index members (500 companies) |
 
 - **Refresh.** A GitHub Actions workflow (`.github/workflows/refresh-data.yml`) re-downloads all the data on the 2nd of each month, re-runs the pipeline, tests and 25 data checks, and opens a pull request. Merging it updates the live app.
